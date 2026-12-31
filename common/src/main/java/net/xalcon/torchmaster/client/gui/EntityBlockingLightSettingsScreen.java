@@ -8,6 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.xalcon.torchmaster.blocks.EntityBlockingLightBlock;
 import net.xalcon.torchmaster.client.VolumeRendererOverlay;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -104,10 +105,63 @@ public class EntityBlockingLightSettingsScreen extends net.minecraft.client.gui.
         return VolumeRendererOverlay.getLightOverlay(level.dimension(), this.torchPos) != null;
     }
 
+    private boolean isTorchStillPresent(ClientLevel level)
+    {
+        return !level.isLoaded(this.torchPos)
+                || level.getBlockState(this.torchPos).getBlock() instanceof EntityBlockingLightBlock;
+    }
+
+    private void syncOverlayState(boolean overlayActive)
+    {
+        this.overlayOn = overlayActive;
+        if (this.colorCycleButton != null)
+        {
+            this.colorCycleButton.visible = this.overlayOn;
+        }
+        if (this.toggleButton != null)
+        {
+            this.toggleButton.setMessage(toggleLabel());
+        }
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || !isTorchStillPresent(level))
+        {
+            this.onClose();
+            return;
+        }
+
+        var info = VolumeRendererOverlay.getLightOverlay(level.dimension(), this.torchPos);
+        if (info == null && this.overlayOn)
+        {
+            syncOverlayState(false);
+        }
+        else if (info != null)
+        {
+            if (!this.overlayOn)
+            {
+                syncOverlayState(true);
+            }
+            if (this.colorCycleButton != null)
+            {
+                this.colorCycleButton.setColor(VolumeRendererOverlay.COLORS[info.colorIndex()]);
+            }
+        }
+    }
+
     private void onToggle()
     {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
+        if (!isTorchStillPresent(level))
+        {
+            this.onClose();
+            return;
+        }
 
         var info = VolumeRendererOverlay.getLightOverlay(level.dimension(), this.torchPos);
         if(info == null)
@@ -132,6 +186,13 @@ public class EntityBlockingLightSettingsScreen extends net.minecraft.client.gui.
         if (!this.overlayOn) return; // This shouldn't be possible... but just in case
 
         var info = VolumeRendererOverlay.getLightOverlay(level.dimension(), this.torchPos);
+        if (info == null) {
+            syncOverlayState(false);
+            if (!isTorchStillPresent(level)) {
+                this.onClose();
+            }
+            return;
+        }
         int colorIndex = (info.colorIndex() + 1) % VolumeRendererOverlay.COLORS.length;
         VolumeRendererOverlay.setLightOverlay(level.dimension(), this.torchPos, colorIndex, info.range(), info.showVolume(), info.showLocation());
         colorCycleButton.setColor(VolumeRendererOverlay.COLORS[colorIndex]);

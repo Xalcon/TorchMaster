@@ -81,8 +81,9 @@ public class FilteredLightManager extends SavedData implements IBlockingLightMan
     @Override
     public TorchInfo[] getEntries()
     {
-        // TODO: implement for command?
-        return new TorchInfo[0];
+        return lights.values().stream()
+                .map(light -> new TorchInfo(light.getDisplayName(), light.getPos()))
+                .toArray(TorchInfo[]::new);
     }
 
     @Override
