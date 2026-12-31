@@ -71,7 +71,7 @@ public class FeralFlareLanternBlockEntity extends BlockEntity
         var config = Services.PLATFORM.getConfig();
         if(--this.placementCooldown > 0) return;
         if(++this.ticks % config.getFeralFlareTickRate() != 0) return;
-        if(this.childLights.size() > config.getFeralFlareLanternLightCountHardcap()) return;
+        if(this.childLights.size() >= config.getFeralFlareLanternLightCountHardcap()) return;
         ticks = 0;
         placementCooldown = 0;
 
