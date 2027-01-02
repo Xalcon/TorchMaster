@@ -1,3 +1,6 @@
+## v26.1.0
+Upgrade to MC 26.1
+
 ## v21.11.0
 - Upgrade to MC 1.21.11 (Fabric + Neoforge)
 
